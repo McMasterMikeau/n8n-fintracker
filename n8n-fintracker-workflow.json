@@ -1,0 +1,1480 @@
+{
+  "name": "Amex Transactions - fix?",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "csv",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1SW9C_Pm4VjJjbHfyGU1PI4Wxv2s5kLR8",
+            "mode": "list",
+            "cachedResultName": "aeroplan",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1SW9C_Pm4VjJjbHfyGU1PI4Wxv2s5kLR8"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        -192
+      ],
+      "id": "2731b9cc-8a24-48ea-8e50-b708ce913a16",
+      "name": "Find Aeroplan",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "csv",
+        "limit": 10,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1xWTmOWe9-o7PGlOIuV_xDi-3YskgO6X5",
+            "mode": "list",
+            "cachedResultName": "cobalt",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1xWTmOWe9-o7PGlOIuV_xDi-3YskgO6X5"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        -368
+      ],
+      "id": "7545b748-a6bb-491b-adef-42a75ffea9fb",
+      "name": "Find Cobalt",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "877db0ae-63df-4ebb-bbd5-7740caa8d9d5",
+              "leftValue": "={{ $json.Amount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2864,
+        -32
+      ],
+      "id": "e96a57f2-21a0-4878-a530-6773c960aa47",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "delete $json[\"Date Processed\"];\n\nreturn $json;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3008,
+        -32
+      ],
+      "id": "59389711-cc96-452f-a8f0-5ebbb252a589",
+      "name": "Clean Data"
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $json.Date }}",
+        "outputFieldName": "Date",
+        "options": {
+          "includeInputFields": true
+        }
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -384
+      ],
+      "id": "da972342-40b0-476e-ae8b-463bc84f1d44",
+      "name": "Format Date & Time"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\n    for (const item of $input.all()) {\n      item.json.Amount = parseFloat(item.json.Amount);\n    }\n    return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2672,
+        -32
+      ],
+      "id": "99c72f8c-d4ae-4e16-b4df-5a909fcfa5fb",
+      "name": "Filter for Amounts < 0"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  item.json.category = 'Misc';\n  const desc = item.json.Description.toLowerCase();\n\n  if (desc.includes('uber trip') || desc.includes('presto') || desc.includes('park') || desc.includes('tesla') || desc.includes('metrolinx') || desc.includes('petro')) {\n    item.json.category = 'Transportation';\n  } else if (desc.includes('amazon') || desc.includes('shoppers') || desc.includes('uniqlo') || desc.includes('wal-mart') || desc.includes('best buy')) {\n    item.json.category = 'Shopping';\n  } else if (desc.includes('burger') || desc.includes('mcdonald') || desc.includes('eats') || desc.includes('kitchen') || desc.includes('resturant') || desc.includes('sushi') || desc.includes('cafe') || desc.includes('tea') || desc.includes('coffee') || desc.includes('dessert') || desc.includes('maki') || desc.includes('patties') || desc.includes('patisseries') || desc.includes('chipotle') || desc.includes('donut') || desc.includes('bistro')) {\n    item.json.category = 'Dining';\n  } else if (desc.includes('rogers') || desc.includes('memebership')) {\n    item.json.category = 'Bills';\n  } else if (desc.includes('airbnb') || desc.includes('air canada') || desc.includes('tokyo') || desc.includes('kyoto') || desc.includes('travel') || desc.includes('lawson') || desc.includes('family mart')) {\n    item.json.category = 'Travel';\n  } else if (desc.includes('rebel') || desc.includes('bar') || desc.includes('lcbo') || desc.includes('club') || desc.includes('tcktweb') || desc.includes('cake')) {\n    item.json.category = 'Parties';\n  } else if (desc.includes('food') || desc.includes('63') || desc.includes('supermarket') || desc.includes('loblaws') || desc.includes('costco')) {\n    item.json.category = 'Groceries';\n  }\n}\n\n// now return the modified items\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3184,
+        -32
+      ],
+      "id": "cb2bb358-6806-4a81-8670-97842f61e254",
+      "name": "Category by Patterns"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "csv",
+        "limit": 10,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1mQK8sXmvvps9Oabw8YT7CJdxeBHZoGT2",
+            "mode": "list",
+            "cachedResultName": "credit",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1mQK8sXmvvps9Oabw8YT7CJdxeBHZoGT2"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "be7565dc-53d0-4a42-92b4-dcfddf738151",
+      "name": "Find TD Credit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        -16
+      ],
+      "id": "5f7083e7-a884-443a-b017-6ab75a1e7911",
+      "name": "Download TD Credit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $json.Date }}",
+        "outputFieldName": "Date",
+        "options": {
+          "includeInputFields": true
+        }
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        -208
+      ],
+      "id": "4223a057-30d9-49e6-af9c-f31c672043f6",
+      "name": "Format Date & Time1"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "csv",
+        "limit": 10,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1hNFM3N2eUTvorPpWx6AdFjW8ZRqPBu5s",
+            "mode": "list",
+            "cachedResultName": "debit",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1hNFM3N2eUTvorPpWx6AdFjW8ZRqPBu5s"
+          }
+        },
+        "options": {
+          "fields": [
+            "*"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        192,
+        160
+      ],
+      "id": "d29ce5f1-faf6-4141-b359-d7faf7e55571",
+      "name": "Find TD Debit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        160
+      ],
+      "id": "eb9960df-74f9-45a5-b141-f613b6a1d6ac",
+      "name": "Download TD Debit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ZPao8wQwqRAKIDcr5UbR0dYf_j8Z7X3gd2wgNSJz5_o",
+          "mode": "list",
+          "cachedResultName": "master-transaction-v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZPao8wQwqRAKIDcr5UbR0dYf_j8Z7X3gd2wgNSJz5_o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZPao8wQwqRAKIDcr5UbR0dYf_j8Z7X3gd2wgNSJz5_o/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        784,
+        576
+      ],
+      "id": "c9dec7d9-ed94-4ea4-a881-5136ff79a2a7",
+      "name": "Get row(s) in sheet",
+      "executeOnce": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Nh78zRn9k7VPMR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const startId = $node[\"Get max rows\"].json.max_ID;\n\n// Get the data rows (all items coming into this node)\nconst items = $input.all();\n\nreturn items.map((item, index) => {\n  item.json.id = startId + index + 1;\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        -32
+      ],
+      "id": "fc783e59-9b82-44ae-96c8-1b8cef1cbb0d",
+      "name": "ID Assigner"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1xWTmOWe9-o7PGlOIuV_xDi-3YskgO6X5",
+          "mode": "list",
+          "cachedResultName": "cobalt",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1xWTmOWe9-o7PGlOIuV_xDi-3YskgO6X5"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -368
+      ],
+      "id": "75ab36a0-0b5f-453f-9ae8-dd0db00b5d0e",
+      "name": "Cobalt",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1SW9C_Pm4VjJjbHfyGU1PI4Wxv2s5kLR8",
+          "mode": "list",
+          "cachedResultName": "aeroplan",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1SW9C_Pm4VjJjbHfyGU1PI4Wxv2s5kLR8"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -192
+      ],
+      "id": "99926161-3c59-4922-b1ce-156af4198490",
+      "name": "Aeroplan",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1mQK8sXmvvps9Oabw8YT7CJdxeBHZoGT2",
+          "mode": "list",
+          "cachedResultName": "credit",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1mQK8sXmvvps9Oabw8YT7CJdxeBHZoGT2"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "45ac3853-33fb-4b68-ab79-0569ccc295ab",
+      "name": "Credit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1hNFM3N2eUTvorPpWx6AdFjW8ZRqPBu5s",
+          "mode": "list",
+          "cachedResultName": "debit",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1hNFM3N2eUTvorPpWx6AdFjW8ZRqPBu5s"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        160
+      ],
+      "id": "c63a72d7-6c79-4700-88e3-b22fe89bab0e",
+      "name": "Debit",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "affa8130-04a8-4949-9d2f-dc09e6e209e6",
+              "leftValue": "={{ $json.createdTime }}",
+              "rightValue": "={{$now.minus({days: 1}).toISO()}}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        0
+      ],
+      "id": "024db10a-3233-44fb-abb9-c0ddfa70ed1c",
+      "name": "TD Credit Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7472f4a3-f860-43c3-b260-ea0dbb53f78b",
+              "leftValue": "={{ $json.createdTime }}",
+              "rightValue": "={{$now.minus({days: 1}).toISO()}}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -192
+      ],
+      "id": "d9543c6f-0b49-4e8f-81db-94718097cb23",
+      "name": "Aeroplan Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8f7ac2a9-bb4b-40f1-9f79-260c014ff719",
+              "leftValue": "={{ $json.createdTime }}",
+              "rightValue": "={{$now.minus({days: 1}).toISO()}}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -368
+      ],
+      "id": "2859cc18-6b47-42f6-b0a3-4094047d75b4",
+      "name": "Cobalt Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "baf7f796-44f3-4510-b159-cf15144657a0",
+              "leftValue": "={{ $json.createdTime }}",
+              "rightValue": "={{$now.minus({days: 1}).toISO()}}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        160
+      ],
+      "id": "0f0601be-7285-4bb2-bdf3-d99ef70f47cf",
+      "name": "TD Debit Switch"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        -384
+      ],
+      "id": "026d45f9-703a-476d-bbce-0b67840e00c5",
+      "name": "Download Cobalt",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        704,
+        -208
+      ],
+      "id": "d362b5b5-2b3e-487d-8f7f-79487b0f1b2c",
+      "name": "Download Aeroplan",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "C12ctEMm1c53Itvu",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -384
+      ],
+      "id": "a90a5814-99fc-4769-9890-7975105b4964",
+      "name": "Extract from Cobalt"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -208
+      ],
+      "id": "e971e363-aff0-417e-b9c2-f719b75de6af",
+      "name": "Extract from Aeroplan"
+    },
+    {
+      "parameters": {
+        "options": {
+          "headerRow": false
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "86a4e734-ffcd-40a5-9747-900762983e40",
+      "name": "Extract from Credit"
+    },
+    {
+      "parameters": {
+        "options": {
+          "headerRow": false
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        912,
+        160
+      ],
+      "id": "11b05c80-e678-4f76-983e-8cccfb7eb089",
+      "name": "Extract from Debit"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.card = 'cobalt';\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        -384
+      ],
+      "id": "b66b95ab-50e8-41cf-b2ed-89c40e38b8ec",
+      "name": "Add Column = cobalt"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.card = 'aeroplan';\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        -208
+      ],
+      "id": "f3144642-6e99-4c5a-bf09-6ecb8c06cf4a",
+      "name": "Add Column = aeroplan"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"Date\": \"{{ $json.row['0'] }}\",\n  \"Description\": \"{{ $json.row['1'] }}\", \n  \"Amount\" : \"{{ $json.row['2'] }}\",\n  \"card\" : \"TD Debit\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1296,
+        160
+      ],
+      "id": "2da32236-a289-469e-8ea0-a10a7c9c023a",
+      "name": "Add column = debit"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"Date\": \"{{ $json.row['0'] }}\",\n  \"Description\": \"{{ $json.row['1'] }}\", \n  \"Amount\" : \"{{ $json.row['2'] }}\",\n  \"card\" : \"TD Credit\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1104,
+        -16
+      ],
+      "id": "10f04e5c-f72d-4457-b673-b0e8742497f9",
+      "name": "Add Column = credit"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "92620d2d-d52c-44b6-8a6f-654ddb844a29",
+              "leftValue": "={{ $json.row['2'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        160
+      ],
+      "id": "548c8c9c-c600-4e04-85c4-27c894d70e76",
+      "name": "Remove Columns"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Values that should cause the entire item to be removed\nconst removeValues = [\"ACCT\", \"AMEX\", \"MONTHLY\", \"PTS\"];\n\nreturn items.filter(item => {\n  const obj = item.json;\n\n  // Keep the item ONLY if none of its values match\n  return !Object.values(obj).some(value =>\n    typeof value === \"string\" && removeValues.some(pattern => value.includes(pattern))\n  );\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        160
+      ],
+      "id": "35624cad-b6f0-4c93-8c40-caf244aab556",
+      "name": "Remove items non-expense items"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2336,
+        -80
+      ],
+      "id": "a1ae5c3b-a154-45f8-b06d-80bdc7533c0e",
+      "name": "Merge Standardized Files"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "max",
+              "field": "ID"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        576
+      ],
+      "id": "be85145f-c2dc-412c-b5e4-ba167d76fb20",
+      "name": "Get max rows"
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $json.Date }}",
+        "options": {
+          "includeInputFields": true
+        }
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        160
+      ],
+      "id": "550922fb-48cd-4834-b6a8-120cd866ce69",
+      "name": "Date & Time"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZPao8wQwqRAKIDcr5UbR0dYf_j8Z7X3gd2wgNSJz5_o",
+          "mode": "list",
+          "cachedResultName": "master-transaction-v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZPao8wQwqRAKIDcr5UbR0dYf_j8Z7X3gd2wgNSJz5_o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NRpiEksLE6RMjqdV1p_vgLY8Afj3tKaVfwP6bcs5iY4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Description": "={{ $json.Description }}",
+            "Amount": "={{ $json.Amount }}",
+            "Date": "={{ $json.Date }}",
+            "ID": "={{ $json.id }}",
+            "Card": "={{ $json.card }}",
+            "Category": "={{ $json.category }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Card",
+              "displayName": "Card",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3376,
+        -32
+      ],
+      "id": "cbadaf89-a21d-419a-bd24-212b8c48792a",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "m1Nh78zRn9k7VPMR",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataToSave": {
+          "values": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executionData",
+      "typeVersion": 1.1,
+      "position": [
+        3584,
+        -32
+      ],
+      "id": "c02cd515-3386-43b2-a59c-c9435f2d2f4e",
+      "name": "Execution Data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Find Aeroplan": {
+      "main": [
+        [
+          {
+            "node": "Aeroplan Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Cobalt": {
+      "main": [
+        [
+          {
+            "node": "Cobalt Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Date & Time": {
+      "main": [
+        [
+          {
+            "node": "Merge Standardized Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter for Amounts < 0": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Data": {
+      "main": [
+        [
+          {
+            "node": "Category by Patterns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Category by Patterns": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find TD Credit": {
+      "main": [
+        [
+          {
+            "node": "TD Credit Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download TD Credit": {
+      "main": [
+        [
+          {
+            "node": "Extract from Credit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Date & Time1": {
+      "main": [
+        [
+          {
+            "node": "Merge Standardized Files",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Find TD Debit": {
+      "main": [
+        [
+          {
+            "node": "TD Debit Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download TD Debit": {
+      "main": [
+        [
+          {
+            "node": "Extract from Debit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Get max rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ID Assigner": {
+      "main": [
+        [
+          {
+            "node": "Filter for Amounts < 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cobalt": {
+      "main": [
+        [
+          {
+            "node": "Find Cobalt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aeroplan": {
+      "main": [
+        [
+          {
+            "node": "Find Aeroplan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Credit": {
+      "main": [
+        [
+          {
+            "node": "Find TD Credit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Debit": {
+      "main": [
+        [
+          {
+            "node": "Find TD Debit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TD Credit Switch": {
+      "main": [
+        [
+          {
+            "node": "Download TD Credit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TD Debit Switch": {
+      "main": [
+        [
+          {
+            "node": "Download TD Debit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aeroplan Switch": {
+      "main": [
+        [
+          {
+            "node": "Download Aeroplan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cobalt Switch": {
+      "main": [
+        [
+          {
+            "node": "Download Cobalt",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Cobalt": {
+      "main": [
+        [
+          {
+            "node": "Extract from Cobalt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Aeroplan": {
+      "main": [
+        [
+          {
+            "node": "Extract from Aeroplan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Cobalt": {
+      "main": [
+        [
+          {
+            "node": "Add Column = cobalt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Aeroplan": {
+      "main": [
+        [
+          {
+            "node": "Add Column = aeroplan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Credit": {
+      "main": [
+        [
+          {
+            "node": "Add Column = credit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Debit": {
+      "main": [
+        [
+          {
+            "node": "Remove Columns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Column = cobalt": {
+      "main": [
+        [
+          {
+            "node": "Format Date & Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Column = aeroplan": {
+      "main": [
+        [
+          {
+            "node": "Format Date & Time1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add column = debit": {
+      "main": [
+        [
+          {
+            "node": "Remove items non-expense items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Column = credit": {
+      "main": [
+        [
+          {
+            "node": "Merge Standardized Files",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Remove Columns": {
+      "main": [
+        [
+          {
+            "node": "Add column = debit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove items non-expense items": {
+      "main": [
+        [
+          {
+            "node": "Date & Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Standardized Files": {
+      "main": [
+        [
+          {
+            "node": "ID Assigner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get max rows": {
+      "main": [
+        [
+          {
+            "node": "Merge Standardized Files",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "main": [
+        [
+          {
+            "node": "Merge Standardized Files",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Execution Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "2e29bd07-a84c-43c9-9e42-317d12eebd9d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "176a027e69879fd57b0136ea465abecf8bbe4a8dd60839f07c1b38783aec70b7"
+  },
+  "id": "HmETziIhRa3D9z8z",
+  "tags": []
+}
